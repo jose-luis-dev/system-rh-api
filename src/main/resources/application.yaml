@@ -30,6 +30,12 @@ spring:
     baseline-on-migrate: false
     validate-on-migrate: true
 
+# --- SWAGGER ---
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
 
 # --- LOGGING ----
 logging:
@@ -37,8 +43,9 @@ logging:
     root: INFO
     com.systemapi.rrhh: DEBUG
 
-
 # --- CORS ---
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+
+
