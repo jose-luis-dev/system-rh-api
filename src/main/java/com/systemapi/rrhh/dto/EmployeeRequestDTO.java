@@ -11,9 +11,11 @@ public record EmployeeRequestDTO (
         @NotBlank(message = "El nombre es obligatorio")
         @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
         String name,
+
         @Schema(description = "Departamento al que pertenece",  example = "Operaciones")
         @Size(max = 50, message = "El departamento no puede superar los 50 caracteres")
         String department,
+
         @Schema(description = "Salario del empleado", example = "15000.50")
         @NotNull(message = "El salario es obligatorio")
         @Positive(message = "El salario debe ser mayor a cero")
