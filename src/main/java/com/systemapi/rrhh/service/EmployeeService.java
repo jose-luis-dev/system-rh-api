@@ -19,7 +19,7 @@ public class EmployeeService implements IEmployeeService {
     private final EmployeeRepository employeeRepository;
     private final EmployeeMapper employeeMapper;
 
-    // Método privado auxiliar para reutilizar la búsqueda y lanzamiento de excepción.
+    // Auxiliar para reutilizar la búsqueda y lanzamiento de excepción.
     private Employee findEntityByNumber(String employeeNumber){
         return employeeRepository.findByEmployeeNumber(employeeNumber)
                 .orElseThrow( () -> new EmployeeNotFoundException(
