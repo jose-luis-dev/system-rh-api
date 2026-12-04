@@ -36,6 +36,7 @@ springdoc:
     enabled: ${SWAGGER_ENABLED:false}
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:false}
+  override-with-generic-response: false
 
 # --- LOGGING ----
 logging:
