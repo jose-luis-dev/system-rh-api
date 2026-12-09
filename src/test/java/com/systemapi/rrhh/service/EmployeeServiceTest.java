@@ -14,6 +14,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +34,17 @@ class EmployeeServiceTest {
 
     @InjectMocks
     private EmployeeService employeeService;
+
+    private Employee existingEmployee(Long id, String name, String department, String salary) {
+        return Employee.builder()
+                .id(id)
+                .name(name)
+                .department(department)
+                .salary(new BigDecimal(salary))
+                .employeeNumber(String.format("EMP-%04d", id))
+                .build();
+    }
+
 
     @Test
     void createEmployee_assignsEmployeeNumberFromGeneratedId(){
@@ -86,6 +98,38 @@ class EmployeeServiceTest {
         assertThatThrownBy(()-> employeeService.searchEmployeeByNumber("EMP-9999"))
                 .isInstanceOf(EmployeeNotFoundException.class)
                 .hasMessageContaining("EMP-9999");
+    }
+
+
+    @Test
+    void listEmployee_returnsAllEmployeesAsDtos(){
+        when(employeeRepository.findAll()).thenReturn(List.of(
+                existingEmployee(1L, "Juan Pérez", "Logística", "12000.00"),
+                existingEmployee(2L, "Maria López", "Operaciones","15000.50")
+        ));
+
+        List<EmployeeResponseDTO> result = employeeService.listEmployee();
+
+        assertThat(result).extracting(EmployeeResponseDTO::employeeNumber)
+                .containsExactly("EMP-0001", "EMP-0002");
+    }
+
+    @Test
+    void searchEmployeeByName_returnsMatchingEmployee() {
+        when(employeeRepository.findByNameContainingIgnoreCase("maría"))
+                .thenReturn(List.of(existingEmployee(2L, "María López", "Operaciones", "15000.50")));
+
+        List<EmployeeResponseDTO> result = employeeService.searchEmployeeByName("maría");
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).name()).isEqualTo("María López");
+    }
+
+    @Test
+    void searchEmployeeName_returnsEmptyList_whenNothingMatches(){
+        when(employeeRepository.findByNameContainingIgnoreCase("xyz")).thenReturn(List.of());
+
+        assertThat(employeeService.searchEmployeeByName("xyz")).isEmpty();
     }
 
 }
