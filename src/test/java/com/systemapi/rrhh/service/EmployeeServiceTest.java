@@ -20,8 +20,22 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
+
+/**
+ * Pruebas unitarias para EmployeeService.
+ *
+ * Se verifica el comportamiento de los casos de uso relacionados
+ * con la gestión de empleados:
+ * - Creación
+ * - Búsqueda por número y nombre
+ * - Listado
+ * - Actualización
+ * - Eliminación
+ *
+ *  Se utiliza Mockito para simular el repositorio y aislar
+ *  la lógica del servicio durante las pruebas.
+ * */
 
 @ExtendWith(MockitoExtension.class)
 class EmployeeServiceTest {
@@ -29,6 +43,7 @@ class EmployeeServiceTest {
     @Mock
     private EmployeeRepository employeeRepository;
 
+    // Permite utilizar el comportamiento real del mapper durante las pruebas.
     @Spy
     private EmployeeMapper employeeMapper = new EmployeeMapper();
 
@@ -103,33 +118,105 @@ class EmployeeServiceTest {
 
     @Test
     void listEmployee_returnsAllEmployeesAsDtos(){
+
+        // Arrange
         when(employeeRepository.findAll()).thenReturn(List.of(
                 existingEmployee(1L, "Juan Pérez", "Logística", "12000.00"),
                 existingEmployee(2L, "Maria López", "Operaciones","15000.50")
         ));
 
+        // Act
         List<EmployeeResponseDTO> result = employeeService.listEmployee();
 
+        // Assert
         assertThat(result).extracting(EmployeeResponseDTO::employeeNumber)
                 .containsExactly("EMP-0001", "EMP-0002");
     }
 
     @Test
     void searchEmployeeByName_returnsMatchingEmployee() {
+        // Arrange
         when(employeeRepository.findByNameContainingIgnoreCase("maría"))
                 .thenReturn(List.of(existingEmployee(2L, "María López", "Operaciones", "15000.50")));
 
+        // Act
         List<EmployeeResponseDTO> result = employeeService.searchEmployeeByName("maría");
 
+        // Assert
         assertThat(result).hasSize(1);
         assertThat(result.get(0).name()).isEqualTo("María López");
     }
 
     @Test
     void searchEmployeeName_returnsEmptyList_whenNothingMatches(){
-        when(employeeRepository.findByNameContainingIgnoreCase("xyz")).thenReturn(List.of());
+        // Arrange
+        when(employeeRepository.findByNameContainingIgnoreCase("xyz"))
+                .thenReturn(List.of());
 
-        assertThat(employeeService.searchEmployeeByName("xyz")).isEmpty();
+        // Act
+        List<EmployeeResponseDTO> result = employeeService.searchEmployeeByName("xyz");
+
+        // Assert
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void updateEmployee_changesFieldsAndKeepsEmployeeNumber_whenEmployeeExists(){
+        // Arrange
+        Employee existing = existingEmployee(1L,"Juan Pérez","Logística", "12000.00");
+        EmployeeRequestDTO request =
+                new EmployeeRequestDTO("Juan Ruiz", "Operaciones", new BigDecimal("14000.00"));
+        when(employeeRepository.findByEmployeeNumber("EMP-0001")).thenReturn(Optional.of(existing));
+
+        // Act
+        EmployeeResponseDTO result = employeeService.updateEmployee("EMP-0001", request);
+
+        // Assert
+        assertThat(result.name()).isEqualTo("Juan Ruiz");
+        assertThat(result.department()).isEqualTo("Operaciones");
+        assertThat(result.salary()).isEqualByComparingTo("14000.00");
+        assertThat(result.employeeNumber()).isEqualTo("EMP-0001");
+
+    }
+
+    @Test
+    void updateEmployee_throwsNotFound_whenEmployeeDoesNotExist(){
+        // Arrange
+        EmployeeRequestDTO request =
+                new EmployeeRequestDTO("Juan Ruiz", "Operaciones", new BigDecimal("14000.00"));
+
+        when(employeeRepository.findByEmployeeNumber("EMP-9999")).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> employeeService.updateEmployee("EMP-9999", request))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessageContaining("EMP-9999");
+    }
+
+    @Test
+    void deleteEmployee_deletesTheEmployee_whenItExists(){
+        // Arrange
+        Employee existing = existingEmployee(1L, "Juan Pérez", "Logística", "12000.00");
+        when(employeeRepository.findByEmployeeNumber("EMP-0001")).thenReturn(Optional.of(existing));
+
+        // Act
+        employeeService.deleteEmployee("EMP-0001");
+        // Assert
+        verify(employeeRepository).delete(existing);
+    }
+
+    @Test
+    void deleteEmployee_throwsNotFoundAndDeletesNothing_whenEmployeeDoesNotExist(){
+        // Arrange
+        when(employeeRepository.findByEmployeeNumber("EMP-9999")).thenReturn(Optional.empty());
+
+        // Act + Assert
+        assertThatThrownBy(() -> employeeService.deleteEmployee("EMP-9999"))
+                .isInstanceOf(EmployeeNotFoundException.class)
+                .hasMessageContaining("EMP-9999");
+
+        // Assert
+        verify(employeeRepository, never()).delete(any(Employee.class));
     }
 
 }
