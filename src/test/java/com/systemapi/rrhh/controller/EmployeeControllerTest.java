@@ -6,6 +6,7 @@ import com.systemapi.rrhh.exception.EmployeeNotFoundException;
 import com.systemapi.rrhh.service.IEmployeeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -172,6 +173,60 @@ public class EmployeeControllerTest {
 
         verifyNoInteractions(employeeService);
     }
+
+    @Test
+    void updateEmployee_returns200AndUpdatedEmployee_whenRequestIsValid() throws Exception {
+        when(employeeService.updateEmployee(eq("EMP-0001"), any(EmployeeRequestDTO.class)))
+                .thenReturn(new EmployeeResponseDTO("Juan Ruiz", "Operaciones", new BigDecimal("14000.00"), "EMP-0001"));
+
+        mockMvc.perform(put("/employees/EMP-0001")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(VALID_BODY))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Juan Ruiz"))
+                .andExpect(jsonPath("$.employeeNumber").value("EMP-0001"));
+    }
+
+    @Test
+    void updateEmployee_returns404_whenEmployeeDoesNotExist() throws Exception {
+        when(employeeService.updateEmployee(eq("EMP-9999"), any(EmployeeRequestDTO.class)))
+                    .thenThrow(new EmployeeNotFoundException("Empleado no encontrado con el número: EMP-9999"));
+        mockMvc.perform(put("/employees/EMP-9999")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_BODY))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+    }
+
+    @Test
+    void updateEmployee_returns400AndDoesNotCallService_whenRequestIsInvalid() throws Exception {
+        mockMvc.perform(put("/employees/EMP-0001")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(INVALID_BODY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+
+        verifyNoInteractions(employeeService);
+    }
+
+    @Test
+    void deleteEmployee_returns204_whenEmployeeExists() throws Exception {
+        mockMvc.perform(delete("/employees/EMP-0001"))
+                .andExpect(status().isNoContent());
+
+        verify(employeeService).deleteEmployee("EMP-0001");
+    }
+
+    @Test
+    void deleteEmployee_returns404_whenEmployeeDoesNotExist() throws Exception {
+        doThrow(new EmployeeNotFoundException("Empleado no encontrado con el número: EMP-9999"))
+                .when(employeeService).deleteEmployee("EMP-9999");
+
+        mockMvc.perform(delete("/employees/EMP-9999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+    }
+
 
 
 }
