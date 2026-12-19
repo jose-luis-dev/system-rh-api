@@ -332,7 +332,4 @@ public class EmployeeControllerTest {
                 .andExpect(jsonPath("$.error").value("INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.message").value("Error interno del servidor"));
     }
-
-
-
 }
