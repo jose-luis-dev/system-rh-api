@@ -42,7 +42,7 @@ springdoc:
 logging:
   level:
     root: INFO
-    com.systemapi.rrhh: DEBUG
+    com.systemapi.rrhh: INFO
 
 # --- CORS ---
 app:
